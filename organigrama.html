@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organigrama · II Curso · Cuatro Santos Formación</title>
+<style>
+:root{--rojo:#7A1F1F;--rojo-oscuro:#4E1212;--amarillo:#F2C230;--amarillo-suave:#FFF6D6;--texto:#2B2B2B;--fondo:#FBF8F2}
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,"Times New Roman",serif;color:var(--texto);background:var(--fondo);line-height:1.5}
+h1{font-size:1.9rem;color:var(--rojo);border-left:6px solid var(--amarillo);padding-left:14px;margin:0 0 8px}
+main{max-width:1280px;margin:0 auto;padding:28px clamp(12px,3vw,32px) 50px}
+  /* ORGANIGRAMA */
+  #organigrama{--oro:#C9961A;--oliva:#4F6B3A;--lino:#F3ECD8;--regla:#E4D6B0;--suave:#7A6A55;
+    .intro{text-align:left;color:var(--suave);margin-bottom:16px}
+    .mtabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 18px}
+    .mtabs button{font:bold 1rem Georgia,serif;padding:8px 20px;border-radius:999px;border:2px solid var(--rojo);background:#fff;color:var(--rojo-oscuro);cursor:pointer}
+    .mtabs button[aria-selected=true]{background:var(--rojo);color:var(--amarillo)}
+    .mtabs button:focus-visible,.f:focus-visible{outline:3px solid var(--amarillo);outline-offset:2px}
+    #org-st{margin-left:auto;font-size:.85rem;color:var(--suave)}
+    .legend{display:flex;flex-wrap:wrap;gap:6px 20px;color:var(--suave);font-size:.9rem;margin:0 0 16px;text-align:left}
+    .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+    .mes{display:flex;align-items:baseline;gap:14px;margin-bottom:14px}
+    .mes b{font:bold clamp(2.4rem,6vw,4rem)/1 Georgia,serif;color:var(--rojo)}
+    .mes span{color:var(--suave);font-size:1.1rem}
+    .panel-mes[hidden]{display:none}
+    .week{margin-bottom:20px;background:var(--lino);border-radius:14px;padding:10px;break-inside:avoid}
+    .wh{display:flex;gap:14px;align-items:center;padding:2px 8px 10px}
+    .wh b{font:bold 1.1rem Georgia,serif;white-space:nowrap;color:var(--rojo-oscuro)}
+    .wh em{font-style:normal;color:var(--suave);white-space:nowrap}
+    .wh .f{flex:1;border-bottom:1.5px dashed var(--regla);border-radius:0;min-height:26px}
+    .days{display:grid;grid-template-columns:2.5fr .62fr 2.5fr .62fr 2.5fr .5fr .5fr;gap:8px}
+    .day{border-radius:10px;min-width:0}
+    .cl{background:#fff;border-top:5px solid var(--c);padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;min-height:178px}
+    .c0{--c:var(--rojo)}.c2{--c:var(--oro)}.c4{--c:var(--oliva)}
+    .dh{display:flex;align-items:baseline;gap:8px}
+    .dh strong{font:bold 2.4rem/1 Georgia,serif;color:var(--c)}
+    .dh span{font-style:italic;color:var(--suave)}
+    .dh .tag{margin-left:auto;font-style:normal;font-size:.75rem;font-weight:bold;color:#fff;background:var(--rojo);padding:1px 9px;border-radius:999px}
+    .f{display:block;border-radius:6px;padding:4px 6px;outline:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4}
+    .f:empty::before{content:attr(data-ph);color:var(--suave);opacity:.7;pointer-events:none}
+    &:not(.edit) .f:empty::before{content:""}
+    &.edit .f:hover,&.edit .f:focus{background:var(--amarillo-suave)}
+    .cl .t{font-weight:bold;flex:1;min-height:56px}
+    .cl .n{font-size:.88rem;color:var(--suave);border-top:1px solid var(--regla);min-height:44px}
+    .cl.fest{background:repeating-linear-gradient(135deg,#fff 0 10px,var(--lino) 10px 20px)}
+    .slim{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 2px;color:var(--suave);border:1.5px dashed var(--regla)}
+    .slim span{font-size:.8rem}.slim b{font:bold 1.3rem Georgia,serif}
+    .slim.fest b{color:var(--rojo)}.slim.fest::after{content:"festivo";font-size:.65rem;color:var(--rojo)}
+    .out{opacity:.3;border:1.5px dashed var(--regla);display:flex;align-items:center;justify-content:center;font:bold 1.2rem Georgia,serif;color:var(--suave);min-height:40px}
+    .exam{margin-top:10px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--rojo);color:#fff;border-radius:10px;padding:12px 18px}
+    .exam b{font:bold 1.6rem Georgia,serif}
+    .exam .f{flex:1;min-width:180px;background:rgba(255,255,255,.14)}
+    .exam .f:empty::before{color:#fff}
+    @media (max-width:860px){
+      .days{grid-template-columns:1fr 1fr}
+      .slim,.out{flex-direction:row;gap:8px;min-height:0;padding:4px 10px;justify-content:flex-start}
+      .wh{flex-wrap:wrap}}
+  }
+  main.ancho{max-width:1280px}
+
+#organigrama .days .cl{min-height:120px}
+#organigrama .f:empty{display:none}
+#organigrama .wh .f:empty{display:block;visibility:hidden}
+#organigrama .day.hoy{box-shadow:0 0 0 3px var(--amarillo)}
+@media print{@page{size:A4 landscape;margin:10mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.mtabs{display:none}.panel-mes[hidden]{display:block}.panel-mes{break-after:page}}
+</style>
+</head>
+<body>
+<main id="organigrama">
+<h1>Organigrama del II Curso</h1>
+<p class="intro">Clases los lunes, miércoles y viernes. El examen es el 26 de enero.</p>
+<div class="mtabs" id="org-tabs"></div>
+<p class="legend"><span><i style="background:var(--rojo)"></i>Lunes</span><span><i style="background:var(--oro)"></i>Miércoles</span><span><i style="background:var(--oliva)"></i>Viernes</span></p>
+<div id="org-app"></div>
+</main>
+<script>
+const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const DIA=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+const FEST={"2026-12-06":1,"2026-12-08":1,"2026-12-25":1,"2027-01-01":1,"2027-01-06":1};
+const EXAMEN="2027-01-26";
+const CURSO=[{y:2026,m:11,n:"Diciembre"},{y:2027,m:0,n:"Enero"},{y:2027,m:1,n:"Febrero"}];
+const U=(y,m,d)=>new Date(Date.UTC(y,m,d));
+const iso=d=>d.toISOString().slice(0,10);
+const BASE=U(2026,10,30), HOY=new Date().toLocaleDateString("sv");
+const cells={};
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function field(key,cls){const f=el("div","f "+cls);cells[key]=f;return f}
+function semana(start,m){
+ const n=Math.round((start-BASE)/6048e5)+1,end=new Date(start.getTime()+6*864e5);
+ const w=el("section","week"),h=el("div","wh");
+ h.append(el("b","","Semana "+n),el("em","",start.getUTCDate()+" "+MES[start.getUTCMonth()].slice(0,3)+" – "+end.getUTCDate()+" "+MES[end.getUTCMonth()].slice(0,3)),field("w-"+iso(start),""));
+ w.append(h);const g=el("div","days");let ex=false;
+ for(let i=0;i<7;i++){
+  const d=new Date(start.getTime()+i*864e5),k=iso(d),num=d.getUTCDate();
+  if(d.getUTCMonth()!==m){g.append(el("div","day out",num));continue}
+  const fe=!!FEST[k];if(k===EXAMEN)ex=true;
+  if(i%2===0){
+   const c=el("div","day cl c"+i+(fe?" fest":"")+(k===HOY?" hoy":"")),dh=el("div","dh");
+   dh.append(el("strong","",num),el("span","",DIA[i]));if(fe)dh.append(el("span","tag","Festivo"));
+   c.append(dh,field(k+"-t","t"),field(k+"-n","n"));g.append(c)
+  }else{
+   const s=el("div","day slim"+(fe?" fest":"")+(k===HOY?" hoy":""));s.append(el("span","",DIA[i].slice(0,3)),el("b","",num));
+   if(k===EXAMEN)s.style.borderColor="var(--rojo)";g.append(s)}
+ }
+ w.append(g);
+ if(ex){const b=el("div","exam");b.append(el("b","","Martes 26 de enero · EXAMEN"),field("exam-info",""));w.append(b)}
+ return w}
+const app=document.getElementById("org-app"),tabs=document.getElementById("org-tabs");
+const hoyMes=CURSO.findIndex(c=>HOY.startsWith(c.y+"-"+String(c.m+1).padStart(2,"0")));
+CURSO.forEach((c,idx)=>{
+ const act=idx===(hoyMes<0?0:hoyMes);
+ const p=el("div","panel-mes");p.hidden=!act;
+ const mh=el("div","mes");mh.append(el("b","",c.n),el("span","",c.y));p.append(mh);
+ let s=U(c.y,c.m,1);s=new Date(s.getTime()-((s.getUTCDay()+6)%7)*864e5);
+ const ult=U(c.y,c.m+1,0);
+ while(s<=ult){p.append(semana(s,c.m));s=new Date(s.getTime()+7*864e5)}
+ app.append(p);
+ const b=el("button","",c.n);b.type="button";b.setAttribute("aria-selected",act);
+ b.onclick=()=>{app.querySelectorAll(".panel-mes").forEach((x,j)=>x.hidden=j!==idx);tabs.querySelectorAll("button").forEach((x,j)=>x.setAttribute("aria-selected",j===idx))};
+ tabs.append(b)});
+fetch("organigrama-datos.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{
+ Object.entries(d.dias||{}).forEach(([k,v])=>{
+  if(cells[k+"-t"])cells[k+"-t"].textContent=v.temario||"";
+  if(cells[k+"-n"])cells[k+"-n"].textContent=v.notas||""});
+ Object.entries(d.semanas||{}).forEach(([k,v])=>{if(cells["w-"+k]){cells["w-"+k].textContent=v;cells["w-"+k].style.visibility="visible"}});
+ if(cells["exam-info"])cells["exam-info"].textContent=d.examen||"";
+}).catch(()=>{});
+</script>
+</body>
+</html>
