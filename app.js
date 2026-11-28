@@ -23,6 +23,7 @@ const I = {
   carpeta: svg('<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/>'),
   presentacion: svg('<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/><path d="M8 12l3-3 2 2 3-3"/>'),
   cuestionario: svg('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 1.5 1.5L12 8"/><path d="M14 9.5h2.5"/><path d="m8 15 1.5 1.5L12 14"/><path d="M14 15.5h2.5"/>'),
+  organigrama: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.5h2"/>'),
   clases: svg('<rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/>'),
   avisos: svg('<path d="M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M17 8.5a5 5 0 0 1 0 7"/>'),
   alumnado: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>'),
@@ -469,6 +470,7 @@ const SECCIONES = [
   { id: "presentaciones", nombre: "Presentaciones", icono: "presentacion" },
   { id: "cuestionarios", nombre: "Cuestionarios", icono: "cuestionario" },
   { id: "clases", nombre: "Clases en directo", icono: "clases" },
+  { id: "organigrama", nombre: "Organigrama", icono: "organigrama" },
   { id: "avisos", nombre: "Avisos", icono: "avisos" },
 ];
 
@@ -530,7 +532,7 @@ async function render() {
   const main = document.getElementById("main");
   const mio = ++turno;
   main.innerHTML = `<p class="muted">Cargando…</p>`;
-  const vistas = { inicio: vInicio, temario: vTemario, presentaciones: vPresentaciones, cuestionarios: vCuestionarios, cuestionario: vCuestionario, clases: vClases, avisos: vAvisos, alumnado: vAlumnado, cuenta: vCuenta };
+  const vistas = { inicio: vInicio, temario: vTemario, presentaciones: vPresentaciones, cuestionarios: vCuestionarios, cuestionario: vCuestionario, clases: vClases, organigrama: vOrganigrama, avisos: vAvisos, alumnado: vAlumnado, cuenta: vCuenta };
   const vista = vistas[r[0]] || vInicio;
   try {
     await vista(main, r, () => mio === turno);
@@ -1017,6 +1019,23 @@ function formClase(c) {
     if (c.id) d.id = c.id;
     try { await api.guardarClase(d); md.cerrar(); toast("Clase guardada", "ok"); render(); } catch (e) { toast(mensajeError(e), "mal"); }
   };
+}
+
+// ---------------------------------------------------------------------
+//  ORGANIGRAMA (calendario del curso, se alimenta de organigrama-datos.json)
+// ---------------------------------------------------------------------
+async function vOrganigrama(main, r, vigente) {
+  cabecera("Organigrama", "Calendario del curso: temario y clases de cada semana.");
+  main.innerHTML = `<iframe id="orgMarco" src="organigrama.html?embed=1" title="Organigrama del curso" style="width:100%;height:80vh;border:0;display:block"></iframe>`;
+  const marco = document.getElementById("orgMarco");
+  marco.addEventListener("load", () => {
+    try {
+      const doc = marco.contentDocument.documentElement;
+      const ajustar = () => { marco.style.height = doc.scrollHeight + "px"; };
+      ajustar();
+      new ResizeObserver(ajustar).observe(doc);
+    } catch (e) { /* si no se puede medir, se queda con la altura fija */ }
+  });
 }
 
 // ---------------------------------------------------------------------

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Organigrama · II Curso · Cuatro Santos Formación</title>
 <style>
+html.embed body{background:transparent}html.embed main{padding:0 0 30px}html.embed h1,html.embed .intro{display:none}
 :root{--rojo:#7A1F1F;--rojo-oscuro:#4E1212;--amarillo:#F2C230;--amarillo-suave:#FFF6D6;--texto:#2B2B2B;--fondo:#FBF8F2}
 *{box-sizing:border-box}
 body{margin:0;font-family:Georgia,"Times New Roman",serif;color:var(--texto);background:var(--fondo);line-height:1.5}
@@ -75,6 +76,7 @@ main{max-width:1280px;margin:0 auto;padding:28px clamp(12px,3vw,32px) 50px}
 <div id="org-app"></div>
 </main>
 <script>
+if(location.search.indexOf("embed")>-1)document.documentElement.classList.add("embed");
 const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const DIA=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
 const FEST={"2026-12-06":1,"2026-12-08":1,"2026-12-25":1,"2027-01-01":1,"2027-01-06":1};
