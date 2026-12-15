@@ -21,7 +21,8 @@ window.CAMPUS_CONFIG = {
     { id: "compendio",         nombre: "Compendio de la Iglesia Católica" },
     { id: "deca",              nombre: "Asignaturas DECA" },
     { id: "complementario",    nombre: "Material complementario" },
-    { id: "unidad-didactica",  nombre: "Unidad Didáctica · Supuesto Práctico" },
+{ id: "unidad-didactica",  nombre: "Unidad Didáctica" },
+{ id: "supuesto-practico",  nombre: "Supuesto Práctico" },
     { id: "catecismo",         nombre: "Catecismo de la Iglesia Católica" },
     { id: "normativa",         nombre: "Normativa" }
   ]
