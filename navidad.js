@@ -114,4 +114,97 @@
   // ---------- Estilos ----------
   const css = `
   .acceso { background: ${CIELO} !important; position: relative; overflow: hidden; }
-  .acceso::before { content: ""; position: absolute; inset: 0; background:
+  .acceso::before { content: ""; position: absolute; inset: 0; background: ${puntos}; animation: navTitila 5s ease-in-out infinite alternate; pointer-events: none; }
+  .acceso::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      ${F.estrella} right 12% top 7% / 130px 130px no-repeat,
+      ${F.pastores} right bottom / auto clamp(200px, 46vh, 440px) no-repeat,
+      ${F.ciudad} left bottom / auto clamp(230px, 56vh, 520px) no-repeat,
+      ${F.colinas} center bottom / 100% clamp(160px, 36vh, 380px) no-repeat;
+  }
+  .acceso-tarjeta { position: relative; z-index: 1; box-shadow: 0 20px 60px rgba(0,0,0,.45) !important; }
+
+  .nav-felicitacion { position: relative; margin: 0 auto 1.2rem; border-radius: 12px; overflow: hidden; text-align: center; color: #fff;
+    box-shadow: 0 6px 18px rgba(23, 12, 18, .3); animation: navEntra .8s ease-out both; }
+  .nav-felicitacion .texto { padding: .55rem 1rem .75rem; background: linear-gradient(180deg, #160c12, #571520); }
+  .nav-felicitacion .titulo {
+    font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; font-size: 1.75rem; line-height: 1.1;
+    background: linear-gradient(90deg, #f6d77b, #e8b739, #fff3c4, #e8b739, #f6d77b); background-size: 200% auto;
+    -webkit-background-clip: text; background-clip: text; color: transparent; animation: navDorado 4s linear infinite;
+  }
+  .nav-felicitacion .sub { font-size: .9rem; color: #f3e2d6; }
+
+  .bienvenida .pastilla-navidad { display: inline-flex; align-items: center; gap: .45rem; margin-bottom: .9rem; padding: .35rem .9rem;
+    border-radius: 999px; background: rgba(255,255,255,.12); font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; font-size: 1.3rem; color: #f6d77b; }
+  .bienvenida .pastilla-navidad span { animation: navBrilla 2.4s ease-in-out infinite; display: inline-block; }
+
+  #nav-nieve { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+  @keyframes navBrilla { 0%, 100% { opacity: .6; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.15); } }
+  @keyframes navDorado { to { background-position: 200% center; } }
+  @keyframes navEntra { from { opacity: 0; transform: translateY(-8px) scale(.97); } to { opacity: 1; transform: none; } }
+  @keyframes navTitila { from { opacity: .55; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .acceso::before, .nav-felicitacion, .nav-felicitacion *, .pastilla-navidad span { animation: none !important; } }`;
+  const estilo = document.createElement("style");
+  estilo.textContent = css;
+  document.head.appendChild(estilo);
+
+  // ---------- Felicitaciones ----------
+  function colocar() {
+    const logo = document.querySelector(".acceso-logo");
+    if (logo && !document.querySelector(".acceso-cuerpo .nav-felicitacion")) {
+      const d = document.createElement("div");
+      d.className = "nav-felicitacion";
+      d.innerHTML = `<div class="texto"><div class="titulo">¡Feliz Navidad!</div><div class="sub">y un próspero ${anioNuevo} lleno de logros</div></div>`;
+      logo.insertAdjacentElement("afterend", d);
+    }
+    const banner = document.querySelector(".bienvenida");
+    if (banner && !banner.querySelector(".pastilla-navidad")) {
+      const p = document.createElement("div");
+      p.className = "pastilla-navidad";
+      p.innerHTML = `<span>★</span> ¡Feliz Navidad!`;
+      banner.insertAdjacentElement("afterbegin", p);
+    }
+  }
+  new MutationObserver(colocar).observe(document.getElementById("app") || document.body, { childList: true, subtree: true });
+  colocar();
+
+  // ---------- Nieve (10 segundos y se desvanece) ----------
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const DURACION = 10000, DESVANECER = 2000;
+  const lienzo = document.createElement("canvas");
+  lienzo.id = "nav-nieve";
+  document.body.appendChild(lienzo);
+  const ctx = lienzo.getContext("2d");
+  let ancho, alto, copos = [], inicio = null;
+  const nuevo = (arriba) => ({
+    x: Math.random() * ancho, y: arriba ? -10 : Math.random() * alto,
+    r: 1.2 + Math.random() * 2.6, v: 0.5 + Math.random() * 1.1,
+    fase: Math.random() * Math.PI * 2, oro: Math.random() < 0.18,
+  });
+  function medir() {
+    const r = window.devicePixelRatio || 1;
+    ancho = window.innerWidth; alto = window.innerHeight;
+    lienzo.width = ancho * r; lienzo.height = alto * r;
+    ctx.setTransform(r, 0, 0, r, 0, 0);
+    copos = Array.from({ length: Math.round(Math.min(80, ancho / 16)) }, () => nuevo(false));
+  }
+  function dibujar(t) {
+    if (inicio === null) inicio = t;
+    const pasado = t - inicio;
+    if (pasado >= DURACION) { lienzo.remove(); window.removeEventListener("resize", medir); return; }
+    ctx.clearRect(0, 0, ancho, alto);
+    ctx.globalAlpha = pasado > DURACION - DESVANECER ? (DURACION - pasado) / DESVANECER : 1;
+    for (const c of copos) {
+      c.y += c.v; c.fase += 0.012; c.x += Math.sin(c.fase) * 0.35;
+      if (c.y > alto + 10) Object.assign(c, nuevo(true));
+      ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+      ctx.fillStyle = c.oro ? "rgba(232, 183, 57, .8)" : "rgba(205, 215, 228, .8)";
+      ctx.fill();
+    }
+    requestAnimationFrame(dibujar);
+  }
+  window.addEventListener("resize", medir);
+  medir();
+  requestAnimationFrame(dibujar);
+})();
