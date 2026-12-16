@@ -116,9 +116,7 @@
     if (logo && !document.querySelector(".acceso-cuerpo .nav-felicitacion")) {
       const d = document.createElement("div");
       d.className = "nav-felicitacion";
-      d.innerHTML = `<div class="escena" role="img" aria-label="Nacimiento: la Virgen, san José y el Niño Jesús bajo la estrella de Belén"></div>
-        <div class="texto"><div class="titulo">¡Feliz Navidad!</div><div class="sub">y un próspero ${anioNuevo} lleno de logros</div></div>`;
-      logo.insertAdjacentElement("afterend", d);
+           d.innerHTML = `
     }
     const banner = document.querySelector(".bienvenida");
     if (banner && !banner.querySelector(".pastilla-navidad")) {
