@@ -2,7 +2,7 @@
 //  DECORACIÓN DE NAVIDAD · Cuatro Santos Formación
 //  - Pantalla de acceso: de fondo, la ciudad de Belén de noche, los pastores
 //    con su hoguera y la estrella; en la tarjeta, "¡Feliz Navidad!".
-//  - Inicio: una pequeña felicitación en el banner de bienvenida.
+//  - Inicio (dentro del campus): el nacimiento en dorado en el banner de bienvenida.
 //  - Nieve suave durante 10 segundos al abrir la web.
 //  Se activa sola del 1 de diciembre al 7 de enero.
 //  Para quitarla antes: borra la línea de navidad.js en index.html.
@@ -14,6 +14,36 @@
   const anioNuevo = m === 11 ? hoy.getFullYear() + 1 : hoy.getFullYear();
 
   const CIELO = "linear-gradient(180deg, #0b1630 0%, #1d1f45 40%, #43264d 72%, #8a4044 92%, #b5603a 100%)";
+
+  // ---------- Nacimiento en dorado para el banner de Inicio ----------
+  function nacimiento(fill, oro, viewBox) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" preserveAspectRatio="xMidYMax meet">
+      <defs>
+        <radialGradient id="brillo"><stop offset="0" stop-color="${oro}" stop-opacity=".9"/><stop offset=".35" stop-color="${oro}" stop-opacity=".25"/><stop offset="1" stop-color="${oro}" stop-opacity="0"/></radialGradient>
+        <linearGradient id="haz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${oro}" stop-opacity=".35"/><stop offset="1" stop-color="${oro}" stop-opacity="0"/></linearGradient>
+      </defs>
+      <path d="M600 70 L520 300 L680 300 Z" fill="url(#haz)"/>
+      <circle cx="600" cy="62" r="60" fill="url(#brillo)"/>
+      <path d="M600 22 L607 55 L640 62 L607 69 L600 102 L593 69 L560 62 L593 55 Z" fill="${oro}"/>
+      <path d="M600 44 L604 58 L618 62 L604 66 L600 80 L596 66 L582 62 L596 58 Z" fill="${oro}" transform="rotate(45 600 62)"/>
+      <path fill="${fill}" d="M0 300 Q150 272 300 292 Q420 306 450 330 L750 330 Q800 302 900 296 T1200 278 L1200 360 L0 360Z"/>
+      <path fill="${fill}" d="M440 214 L600 150 L760 214 L752 224 L600 165 L448 224 Z"/>
+      <rect fill="${fill}" x="466" y="214" width="9" height="116"/><rect fill="${fill}" x="725" y="214" width="9" height="116"/>
+      <path fill="${fill}" d="M520 228 C506 228 500 244 502 258 C496 284 486 310 482 330 L548 330 C548 316 546 302 541 291 C549 289 556 285 560 279 L554 272 C548 276 541 278 537 276 C535 262 537 245 532 236 C528 230 524 228 520 228Z"/>
+      <circle cx="521" cy="243" r="18" fill="none" stroke="${oro}" stroke-width="2.5"/>
+      <path fill="${fill}" d="M555 300 L645 300 L632 318 L568 318 Z"/>
+      <path stroke="${fill}" stroke-width="6" d="M572 316 L596 334 M596 316 L572 334 M604 316 L628 334 M628 316 L604 334"/>
+      <ellipse fill="${fill}" cx="606" cy="297" rx="24" ry="8"/><circle fill="${fill}" cx="585" cy="292" r="7"/>
+      <circle cx="585" cy="292" r="12" fill="none" stroke="${oro}" stroke-width="2.5"/>
+      <circle fill="${fill}" cx="681" cy="221" r="11"/>
+      <path fill="${fill}" d="M669 233 C661 260 659 300 655 330 L706 330 C703 300 701 262 693 233 Z"/>
+      <path stroke="${fill}" stroke-width="7" stroke-linecap="round" d="M697 252 L712 266"/>
+      <path stroke="${fill}" stroke-width="5" stroke-linecap="round" fill="none" d="M714 200 C708 196 708 188 714 186 C720 185 721 192 716 196 L716 330"/>
+      <circle cx="681" cy="221" r="18" fill="none" stroke="${oro}" stroke-width="2.5"/>
+    </svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  }
+  const escenaBanner = nacimiento("#e8b739", "#f6d77b", "400 0 400 345");
 
   // ---------- Fondo: Belén de noche ----------
   function fondoBelen() {
@@ -135,6 +165,9 @@
   }
   .nav-felicitacion .sub { font-size: .9rem; color: #f3e2d6; }
 
+  .bienvenida::after { background: ${escenaBanner} right bottom / contain no-repeat !important; opacity: .55 !important;
+    right: 1.5rem !important; top: auto !important; bottom: 0 !important; transform: none !important; width: 300px !important; height: 92% !important; }
+  @media (max-width: 700px) { .bienvenida::after { opacity: .22 !important; width: 220px !important; right: .5rem !important; } }
   .bienvenida .pastilla-navidad { display: inline-flex; align-items: center; gap: .45rem; margin-bottom: .9rem; padding: .35rem .9rem;
     border-radius: 999px; background: rgba(255,255,255,.12); font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; font-size: 1.3rem; color: #f6d77b; }
   .bienvenida .pastilla-navidad span { animation: navBrilla 2.4s ease-in-out infinite; display: inline-block; }
