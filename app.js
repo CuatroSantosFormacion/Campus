@@ -23,7 +23,6 @@ const I = {
   carpeta: svg('<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/>'),
   presentacion: svg('<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/><path d="M8 12l3-3 2 2 3-3"/>'),
   cuestionario: svg('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 1.5 1.5L12 8"/><path d="M14 9.5h2.5"/><path d="m8 15 1.5 1.5L12 14"/><path d="M14 15.5h2.5"/>'),
-  organigrama: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.5h2"/>'),
   clases: svg('<rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/>'),
   avisos: svg('<path d="M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M17 8.5a5 5 0 0 1 0 7"/>'),
   alumnado: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>'),
@@ -41,6 +40,7 @@ const I = {
   calendario: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
   ver: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   grafica: svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  mensajes: svg('<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8 9h8M8 12h5"/>'),
 };
 
 // ---------------------------------------------------------------------
@@ -228,6 +228,16 @@ function apiSupabase(createClient) {
       t(await sb.from("perfiles").insert({ id: r.user.id, nombre, email, rol: "alumno" }));
     },
     async actualizarPerfil(id, cambios) { t(await sb.from("perfiles").update(cambios).eq("id", id)); },
+
+    async mensajes(alumnoId, desde = 0) {
+      const q = sb.from("mensajes").select("id,alumno_id,autor_id,texto,created_at").eq("alumno_id", alumnoId);
+      if (!desde) return t(await q.order("id", { ascending: false }).limit(200)).reverse();
+      return t(await q.gt("id", desde).order("id"));
+    },
+    async enviarMensaje(alumnoId, texto) { t(await sb.from("mensajes").insert({ alumno_id: alumnoId, autor_id: S.perfil.id, texto })); },
+    async marcarLeidos(alumnoId) { t(await sb.rpc("marcar_leidos", { p_alumno: alumnoId })); },
+    async sinLeer() { return t(await sb.rpc("mensajes_sin_leer")) || 0; },
+    async bandeja() { return t(await sb.rpc("bandeja_mensajes")); },
   };
 }
 
@@ -268,6 +278,10 @@ function apiDemo() {
     clases: [
       { id: uid(), titulo: "Clase 1 · Presentación y metodología", descripcion: "Grabación disponible.", fecha: new Date(ahora - 5 * dia).toISOString(), enlace: "https://meet.google.com/", grabacion: "https://www.youtube.com/" },
       { id: uid(), titulo: "Clase 2 · Historia de la Diócesis de Cartagena", descripcion: "Traed leído el tema 1.", fecha: new Date(new Date(ahora + 3 * dia).setHours(18, 0, 0, 0)).toISOString(), enlace: "https://meet.google.com/", grabacion: "" },
+    ],
+    mensajes: [
+      { id: 1, alumno_id: "a1", autor_id: "p1", texto: "¡Hola, María! Por aquí puedes escribirme cualquier duda sobre el temario o la unidad didáctica.", leido: false, created_at: new Date(ahora - dia).toISOString() },
+      { id: 2, alumno_id: "a2", autor_id: "a2", texto: "Buenas, ¿la clase del jueves se graba? No sé si podré conectarme.", leido: false, created_at: new Date(ahora - 3600e3).toISOString() },
     ],
     avisos: [
       { id: uid(), titulo: "¡Bienvenidos al campus!", contenido: "Aquí encontraréis el temario, las presentaciones, los cuestionarios y el enlace a las clases en directo.\nCualquier duda, escribidme.", importante: true, created_at: new Date(ahora - 3 * dia).toISOString() },
@@ -320,6 +334,24 @@ function apiDemo() {
       D.perfiles.push({ id: uid(), nombre, email, rol: "alumno", activo: true });
     },
     async actualizarPerfil(id, c) { Object.assign(D.perfiles.find((p) => p.id === id), c); },
+    async mensajes(alumnoId, desde = 0) { return espera(D.mensajes.filter((m) => m.alumno_id === alumnoId && m.id > desde)); },
+    async enviarMensaje(alumnoId, texto) {
+      D.mensajes.push({ id: D.mensajes.reduce((n, m) => Math.max(n, m.id), 0) + 1, alumno_id: alumnoId, autor_id: S.perfil.id, texto, leido: false, created_at: new Date().toISOString() });
+    },
+    async marcarLeidos(alumnoId) {
+      D.mensajes.forEach((m) => { if (m.alumno_id === alumnoId && (esProfesor() ? m.autor_id === alumnoId : m.autor_id !== alumnoId)) m.leido = true; });
+    },
+    async sinLeer() {
+      return D.mensajes.filter((m) => !m.leido && (esProfesor() ? m.autor_id === m.alumno_id : m.alumno_id === S.perfil.id && m.autor_id !== S.perfil.id)).length;
+    },
+    async bandeja() {
+      const ids = [...new Set(D.mensajes.map((m) => m.alumno_id))];
+      return espera(ids.map((id) => {
+        const ms = D.mensajes.filter((m) => m.alumno_id === id); const u = ms[ms.length - 1];
+        const p = D.perfiles.find((x) => x.id === id) || {};
+        return { alumno_id: id, nombre: p.nombre, email: p.email, ultimo: u.texto, ultima_fecha: u.created_at, ultimo_autor: u.autor_id, sin_leer: ms.filter((m) => m.autor_id === id && !m.leido).length };
+      }).sort((a, b) => new Date(b.ultima_fecha) - new Date(a.ultima_fecha)));
+    },
   };
 }
 
@@ -470,8 +502,8 @@ const SECCIONES = [
   { id: "presentaciones", nombre: "Presentaciones", icono: "presentacion" },
   { id: "cuestionarios", nombre: "Cuestionarios", icono: "cuestionario" },
   { id: "clases", nombre: "Clases en directo", icono: "clases" },
-  { id: "organigrama", nombre: "Organigrama", icono: "organigrama" },
   { id: "avisos", nombre: "Avisos", icono: "avisos" },
+  { id: "mensajes", nombre: "Mensajes", icono: "mensajes" },
 ];
 
 function pintarEstructura() {
@@ -484,7 +516,7 @@ function pintarEstructura() {
       <div class="marca"><img src="logo.png" alt=""><div><strong>Cuatro Santos<br>Formación</strong><span>Campus virtual</span></div></div>
       <div class="franja"></div>
       <nav class="nav" id="nav">
-        ${SECCIONES.map((s) => `<a href="#/${s.id}" data-sec="${s.id}">${I[s.icono]} ${s.nombre}</a>`).join("")}
+        ${SECCIONES.map((s) => `<a href="#/${s.id}" data-sec="${s.id}">${I[s.icono]} ${s.nombre}${s.id === "mensajes" ? `<span class="globo" hidden></span>` : ""}</a>`).join("")}
         ${esProfesor() ? `<div class="separador">Gestión</div><a href="#/alumnado" data-sec="alumnado">${I.alumnado} Alumnado</a>` : ""}
         <div class="separador">Personal</div>
         <a href="#/cuenta" data-sec="cuenta">${I.cuenta} Mi cuenta</a>
@@ -506,7 +538,11 @@ function pintarEstructura() {
   document.getElementById("abrirMenu").onclick = () => shell.classList.add("menu-abierto");
   document.getElementById("velo").onclick = () => shell.classList.remove("menu-abierto");
   document.getElementById("nav").addEventListener("click", (e) => { if (e.target.closest("a")) shell.classList.remove("menu-abierto"); });
+  clearInterval(S.globoTimer);
+  actualizarGlobo();
+  S.globoTimer = setInterval(actualizarGlobo, 30000);
   document.getElementById("salir").onclick = async () => {
+    clearInterval(S.globoTimer); clearInterval(S.chatTimer);
     await api.salir();
     S.perfil = null;
     location.hash = "";
@@ -529,10 +565,11 @@ async function render() {
     const sec = a.dataset.sec;
     a.classList.toggle("activo", sec === r[0] || (sec === "cuestionarios" && r[0] === "cuestionario"));
   });
+  clearInterval(S.chatTimer);
   const main = document.getElementById("main");
   const mio = ++turno;
   main.innerHTML = `<p class="muted">Cargando…</p>`;
-  const vistas = { inicio: vInicio, temario: vTemario, presentaciones: vPresentaciones, cuestionarios: vCuestionarios, cuestionario: vCuestionario, clases: vClases, organigrama: vOrganigrama, avisos: vAvisos, alumnado: vAlumnado, cuenta: vCuenta };
+  const vistas = { inicio: vInicio, temario: vTemario, presentaciones: vPresentaciones, cuestionarios: vCuestionarios, cuestionario: vCuestionario, clases: vClases, avisos: vAvisos, alumnado: vAlumnado, cuenta: vCuenta, mensajes: vMensajes };
   const vista = vistas[r[0]] || vInicio;
   try {
     await vista(main, r, () => mio === turno);
@@ -1022,23 +1059,6 @@ function formClase(c) {
 }
 
 // ---------------------------------------------------------------------
-//  ORGANIGRAMA (calendario del curso, se alimenta de organigrama-datos.json)
-// ---------------------------------------------------------------------
-async function vOrganigrama(main, r, vigente) {
-  cabecera("Organigrama", "Calendario del curso: temario y clases de cada semana.");
-  main.innerHTML = `<iframe id="orgMarco" src="organigrama.html?embed=1" title="Organigrama del curso" style="width:100%;height:80vh;border:0;display:block"></iframe>`;
-  const marco = document.getElementById("orgMarco");
-  marco.addEventListener("load", () => {
-    try {
-      const doc = marco.contentDocument.documentElement;
-      const ajustar = () => { marco.style.height = doc.scrollHeight + "px"; };
-      ajustar();
-      new ResizeObserver(ajustar).observe(doc);
-    } catch (e) { /* si no se puede medir, se queda con la altura fija */ }
-  });
-}
-
-// ---------------------------------------------------------------------
 //  AVISOS
 // ---------------------------------------------------------------------
 function htmlAviso(a) {
@@ -1105,6 +1125,7 @@ async function vAlumnado(main, r, vigente) {
         <td>${a.activo ? `<span class="etiqueta verde">Activo</span>` : `<span class="etiqueta gris">Desactivado</span>`}</td>
         <td style="text-align:right;white-space:nowrap">
           ${DEMO ? "" : `<button class="btn sec peq" data-reset>Nueva contraseña</button>`}
+          <a class="btn sec peq" href="#/mensajes/${encodeURIComponent(a.id)}">${I.mensajes} Mensaje</a>
           <button class="btn ${a.activo ? "peligro" : "verde"} peq" data-activo>${a.activo ? "Desactivar" : "Activar"}</button></td></tr>`).join("")}
       </tbody></table></div>` : vacio("alumnado", "Todavía no has dado de alta a ningún alumno.")}</div>
     <p class="muted mt">Un alumno desactivado no puede entrar al campus, pero se conservan sus resultados. Puedes volver a activarlo cuando quieras.</p>`;
@@ -1184,6 +1205,132 @@ async function vCuenta(main) {
     const a = main.querySelector("#n1").value; const b = main.querySelector("#n2").value;
     if (a !== b) { toast("Las contraseñas no coinciden", "mal"); return; }
     try { await api.cambiarPassword(a); e.target.reset(); toast("Contraseña actualizada", "ok"); } catch (er) { toast(mensajeError(er), "mal"); }
+  };
+}
+
+// ---------------------------------------------------------------------
+//  MENSAJES (chat privado alumno ↔ profesorado)
+// ---------------------------------------------------------------------
+(function estilosChat() {
+  const st = document.createElement("style");
+  st.textContent = `
+  .globo { margin-left: auto; background: #e8b739; color: #3a1a00; font-size: .75rem; font-weight: 700; border-radius: 999px; padding: .05rem .5rem; line-height: 1.5; }
+  .chat { display: flex; flex-direction: column; height: calc(100vh - 210px); min-height: 420px; padding: 0 !important; overflow: hidden; }
+  .chat-lista { flex: 1; overflow-y: auto; padding: 1.2rem; display: flex; flex-direction: column; gap: .55rem; background: #fbf7f0; }
+  .burbuja { max-width: 78%; padding: .55rem .85rem .45rem; border-radius: 14px 14px 14px 4px; background: #fff; border: 1px solid var(--linea); align-self: flex-start; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .burbuja.mia { align-self: flex-end; background: var(--granate); color: #fff; border-color: var(--granate); border-radius: 14px 14px 4px 14px; }
+  .burbuja.mia a { color: #ffe6a8; }
+  .burbuja .autor { font-size: .78rem; font-weight: 700; color: var(--bronce); margin-bottom: .1rem; }
+  .burbuja .meta { font-size: .72rem; opacity: .7; margin-top: .2rem; text-align: right; }
+  .chat-dia { align-self: center; font-size: .75rem; color: var(--gris); background: #efe6d6; border-radius: 999px; padding: .1rem .7rem; margin: .4rem 0; }
+  .chat-form { display: flex; gap: .6rem; align-items: flex-end; padding: .8rem; border-top: 1px solid var(--linea); background: var(--papel); }
+  .chat-form textarea { min-height: 46px; max-height: 160px; resize: none; }
+  .item.no-leido .titulo { font-weight: 800; }
+  #abrirMenu { position: relative; }
+  #abrirMenu.con-aviso::after { content: ""; position: absolute; top: 2px; right: 0; width: 10px; height: 10px; border-radius: 50%; background: #e8b739; border: 2px solid var(--granate-osc); }
+  .item a.cubre { position: absolute; inset: 0; }
+  .bandeja .item { position: relative; }
+  .bandeja .item:hover { background: #fbf7f0; }
+  @media (max-width: 900px) { .chat { height: calc(100vh - 170px); } .burbuja { max-width: 88%; } }`;
+  document.head.appendChild(st);
+})();
+
+async function actualizarGlobo() {
+  if (!S.perfil) return;
+  try {
+    const n = await api.sinLeer();
+    const g = document.querySelector("#nav .globo");
+    if (g) { g.textContent = n > 99 ? "99+" : n; g.hidden = !n; }
+    const bm = document.getElementById("abrirMenu");
+    if (bm) bm.classList.toggle("con-aviso", n > 0);
+  } catch (e) { /* sin conexión: se reintenta luego */ }
+}
+
+const enlazar = (t) => esc(t).replace(/(https?:\/\/[^\s<]+)/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+
+async function vMensajes(main, r, vigente) {
+  if (esProfesor() && !r[1]) return vBandeja(main, vigente);
+  const alumnoId = esProfesor() ? r[1] : S.perfil.id;
+  let alumno = S.perfil;
+  if (esProfesor()) {
+    alumno = (await api.alumnos()).find((a) => String(a.id) === String(alumnoId));
+    if (!vigente()) return;
+    if (!alumno) { location.hash = "#/mensajes"; return; }
+    cabecera(esc(alumno.nombre), esc(alumno.email), "", `<a href="#/mensajes">Mensajes</a> ›`);
+  } else {
+    cabecera("Mensajes", "Escribe aquí tus dudas. Solo tú y el profesorado podéis ver esta conversación.");
+  }
+  main.innerHTML = `<div class="tarjeta chat">
+      <div class="chat-lista" id="chatLista"><div class="vacio" id="chatVacio">${I.mensajes}${esProfesor() ? "Todavía no hay mensajes con este alumno." : "Todavía no hay mensajes. ¡Escribe tu primera duda!"}</div></div>
+      <form class="chat-form" id="chatForm">
+        <textarea id="chatTexto" rows="1" maxlength="4000" placeholder="Escribe un mensaje…"></textarea>
+        <button class="btn" id="chatEnviar">Enviar</button>
+      </form></div>`;
+  const lista = main.querySelector("#chatLista");
+  const texto = main.querySelector("#chatTexto");
+  let ultimo = 0, ultimoDia = "";
+  const autorDe = (m) => m.autor_id === S.perfil.id ? "" : esProfesor() ? (m.autor_id === alumnoId ? alumno.nombre : "Profesor") : "Profesor · " + NOMBRE;
+  const pintar = (msgs) => {
+    if (!msgs.length) return;
+    const v = lista.querySelector("#chatVacio"); if (v) v.remove();
+    const abajo = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 80;
+    for (const m of msgs) {
+      if (m.id <= ultimo) continue;
+      const dia = fechaCorta(m.created_at);
+      if (dia !== ultimoDia) { lista.insertAdjacentHTML("beforeend", `<div class="chat-dia">${esc(dia)}</div>`); ultimoDia = dia; }
+      const mia = m.autor_id === S.perfil.id;
+      const autor = autorDe(m);
+      lista.insertAdjacentHTML("beforeend", `<div class="burbuja ${mia ? "mia" : ""}">${autor ? `<div class="autor">${esc(autor)}</div>` : ""}${enlazar(m.texto)}<div class="meta">${hora(m.created_at)}</div></div>`);
+      ultimo = Math.max(ultimo, m.id);
+    }
+    if (abajo || ultimo === msgs[msgs.length - 1].id) lista.scrollTop = lista.scrollHeight;
+  };
+  const cargar = async () => {
+    const nuevos = await api.mensajes(alumnoId, ultimo);
+    if (!vigente()) return;
+    pintar(nuevos);
+    if (nuevos.some((m) => m.autor_id !== S.perfil.id)) { await api.marcarLeidos(alumnoId); actualizarGlobo(); }
+  };
+  await cargar();
+  lista.scrollTop = lista.scrollHeight;
+  S.chatTimer = setInterval(() => { if (!vigente()) { clearInterval(S.chatTimer); return; } cargar().catch(() => {}); }, 5000);
+
+  texto.addEventListener("input", () => { texto.style.height = "auto"; texto.style.height = Math.min(texto.scrollHeight, 160) + "px"; });
+  texto.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); main.querySelector("#chatForm").requestSubmit(); } });
+  main.querySelector("#chatForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const t = texto.value.trim();
+    if (!t) return;
+    const b = main.querySelector("#chatEnviar"); b.disabled = true;
+    try { await api.enviarMensaje(alumnoId, t); texto.value = ""; texto.style.height = "auto"; await cargar(); lista.scrollTop = lista.scrollHeight; }
+    catch (er) { toast(mensajeError(er), "mal"); }
+    b.disabled = false; texto.focus();
+  };
+  texto.focus();
+}
+
+async function vBandeja(main, vigente) {
+  const conv = await api.bandeja();
+  if (!vigente()) return;
+  cabecera("Mensajes", "Conversaciones privadas con tu alumnado.", `<button class="btn" id="nuevoChat">${I.mas} Nuevo mensaje</button>`);
+  main.innerHTML = `<div class="tarjeta bandeja"><div class="lista">${conv.length ? conv.map((c) => `
+      <div class="item ${c.sin_leer ? "no-leido" : ""}">
+        <div class="icono">${I.cuenta}</div>
+        <div class="cuerpo"><div class="titulo">${esc(c.nombre)} ${c.sin_leer ? `<span class="globo">${c.sin_leer}</span>` : ""}</div>
+          <div class="desc">${c.ultimo_autor !== c.alumno_id ? "Tú: " : ""}${esc(String(c.ultimo).slice(0, 90))}${String(c.ultimo).length > 90 ? "…" : ""}</div></div>
+        <div class="muted" style="font-size:.85rem;white-space:nowrap">${fechaCorta(c.ultima_fecha)} · ${hora(c.ultima_fecha)}</div>
+        <a class="cubre" href="#/mensajes/${encodeURIComponent(c.alumno_id)}" aria-label="Abrir conversación con ${esc(c.nombre)}"></a>
+      </div>`).join("") : vacio("mensajes", "Todavía no te ha escrito nadie. También puedes empezar tú una conversación.")}</div></div>`;
+  S.chatTimer = setInterval(() => { if (!vigente()) { clearInterval(S.chatTimer); return; } if (document.visibilityState === "visible") render(); }, 30000);
+  document.getElementById("nuevoChat").onclick = async () => {
+    const alumnos = (await api.alumnos()).filter((a) => a.rol === "alumno" && a.activo);
+    const md = modal({
+      titulo: "Nuevo mensaje",
+      cuerpo: alumnos.length ? `<label for="selAl">¿A quién quieres escribir?</label><select id="selAl">${alumnos.map((a) => `<option value="${esc(a.id)}">${esc(a.nombre)}</option>`).join("")}</select>` : `<p>No hay alumnos activos.</p>`,
+      pie: alumnos.length ? `<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="irChat">Escribir</button>` : `<button class="btn" data-cerrar>Cerrar</button>`,
+    });
+    const ir = md.el.querySelector("#irChat");
+    if (ir) ir.onclick = () => { const id = md.el.querySelector("#selAl").value; md.cerrar(); location.hash = "#/mensajes/" + encodeURIComponent(id); };
   };
 }
 
