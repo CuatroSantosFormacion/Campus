@@ -502,6 +502,7 @@ const SECCIONES = [
   { id: "presentaciones", nombre: "Presentaciones", icono: "presentacion" },
   { id: "cuestionarios", nombre: "Cuestionarios", icono: "cuestionario" },
   { id: "clases", nombre: "Clases en directo", icono: "clases" },
+  { id: "organigrama", nombre: "Organigrama", icono: "calendario" },
   { id: "avisos", nombre: "Avisos", icono: "avisos" },
   { id: "mensajes", nombre: "Mensajes", icono: "mensajes" },
 ];
@@ -569,7 +570,7 @@ async function render() {
   const main = document.getElementById("main");
   const mio = ++turno;
   main.innerHTML = `<p class="muted">Cargando…</p>`;
-  const vistas = { inicio: vInicio, temario: vTemario, presentaciones: vPresentaciones, cuestionarios: vCuestionarios, cuestionario: vCuestionario, clases: vClases, avisos: vAvisos, alumnado: vAlumnado, cuenta: vCuenta, mensajes: vMensajes };
+  const vistas = { inicio: vInicio, temario: vTemario, presentaciones: vPresentaciones, cuestionarios: vCuestionarios, cuestionario: vCuestionario, clases: vClases, avisos: vAvisos, alumnado: vAlumnado, cuenta: vCuenta, mensajes: vMensajes, organigrama: vOrganigrama };
   const vista = vistas[r[0]] || vInicio;
   try {
     await vista(main, r, () => mio === turno);
@@ -1332,6 +1333,28 @@ async function vBandeja(main, vigente) {
     const ir = md.el.querySelector("#irChat");
     if (ir) ir.onclick = () => { const id = md.el.querySelector("#selAl").value; md.cerrar(); location.hash = "#/mensajes/" + encodeURIComponent(id); };
   };
+}
+
+// ---------------------------------------------------------------------
+//  ORGANIGRAMA (muestra organigrama.html dentro del campus)
+// ---------------------------------------------------------------------
+async function vOrganigrama(main) {
+  cabecera("Organigrama del II Curso", "Clases los lunes, miércoles y viernes. El examen es el 26 de enero.",
+    `<a class="btn sec" href="organigrama.html" target="_blank" rel="noopener">${I.externo} Abrir en grande</a>`);
+  main.innerHTML = `<iframe id="orgMarco" src="organigrama.html?embed" title="Organigrama del II Curso"
+    style="width:100%;min-height:600px;border:0;display:block;background:transparent"></iframe>`;
+  const marco = main.querySelector("#orgMarco");
+  const ajustar = () => {
+    try { const d = marco.contentDocument; if (d && d.body) marco.style.height = d.documentElement.scrollHeight + "px"; } catch (e) { /* sin acceso */ }
+  };
+  marco.addEventListener("load", () => {
+    ajustar();
+    try {
+      const d = marco.contentDocument;
+      new ResizeObserver(ajustar).observe(d.body);
+      d.addEventListener("click", () => setTimeout(ajustar, 50));
+    } catch (e) { /* sin acceso */ }
+  });
 }
 
 init();
